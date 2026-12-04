@@ -84,14 +84,31 @@ export const scene = (level: number): string => {
     `.h{fill:#d8ffe0}` +
     `.f{animation-name:fall;animation-timing-function:linear;animation-iteration-count:infinite}` +
     `@keyframes fall{from{transform:translateY(var(--t))}to{transform:translateY(${H}px)}}` +
+    `.r{animation:roll 9s linear infinite}` +
+    `@keyframes roll{from{transform:translateY(-160px)}to{transform:translateY(${H}px)}}` +
     `</style>` +
     `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0" stop-color="#00ff41" stop-opacity="0"/>` +
     `<stop offset="0.6" stop-color="#00c832" stop-opacity="0.55"/>` +
     `<stop offset="1" stop-color="#39ff6a" stop-opacity="0.95"/>` +
-    `</linearGradient></defs>` +
+    `</linearGradient>` +
+    // CRT: scanlines, a slow rolling refresh band, and a dark vignette.
+    `<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">` +
+    `<rect width="4" height="2" fill="#000000" fill-opacity="0.45"/></pattern>` +
+    `<linearGradient id="band" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="#9dffb4" stop-opacity="0"/>` +
+    `<stop offset="0.5" stop-color="#9dffb4" stop-opacity="0.05"/>` +
+    `<stop offset="1" stop-color="#9dffb4" stop-opacity="0"/>` +
+    `</linearGradient>` +
+    `<radialGradient id="vig" cx="0.5" cy="0.5" r="0.75">` +
+    `<stop offset="0.55" stop-color="#000000" stop-opacity="0"/>` +
+    `<stop offset="1" stop-color="#000000" stop-opacity="0.8"/>` +
+    `</radialGradient></defs>` +
     `<rect width="${W}" height="${H}" fill="#020803"/>` +
     cols.join('') +
+    `<rect class="r" width="${W}" height="160" fill="url(#band)" transform="translate(0 -160)"/>` +
+    `<rect width="${W}" height="${H}" fill="url(#scan)"/>` +
+    `<rect width="${W}" height="${H}" fill="url(#vig)"/>` +
     `</svg>`
   )
 }
@@ -125,16 +142,70 @@ const { theme, problems } = makeColors({
 const LOOK: ThemeSetArgs = {
   colors: theme,
   overrideColorScheme: 'dark',
-  backdrop: { scene: SCENE, glass: { blur: 14, tint: '#010301', opacity: 0.88 } },
+  backdrop: { scene: SCENE, glass: { blur: 10, tint: '#010301', opacity: 0.6 } },
 }
 
+// Faint phosphor scanlines tiled inside each message box.
+const SCANLINES = {
+  vector: { viewBox: [4, 4], size: [4, 4], repeat: true, paths: [{ d: 'M0 0H4V2H0Z', color: '#00ff4112' }] },
+} as const
+
+const GLOW = { x: 0, y: 0, blur: 14, color: '#00ff4140' } as const
+
+// A retro terminal: square boxes, green phosphor edges and glow, scanlines.
 const STYLE: ThemeSetArgs['style'] = {
   // Courier itself cannot be named here (themes take generic families only),
   // so messages use the app's monospace; the rain itself is drawn in Courier.
-  Text: { color: '#ffffff', fontFamily: ['mono'] },
-  Heading: { color: '#ffffff', fontFamily: ['mono'] },
-  ToolUse: { color: '#ffffff', fontFamily: ['mono'], backgroundColor: '#07120a', radius: 4, paddingX: 8 },
+  Text: { color: '#ffffff', fontFamily: ['mono'], fontSize: 15, lineHeight: 22, letterSpacing: 0.5 },
+  Heading: { color: '#ffffff', fontFamily: ['mono'], fontWeight: 'bold', letterSpacing: 1.5 },
+  UserMessage: {
+    radius: 0,
+    backgroundColor: '#000000d9',
+    fill: SCANLINES,
+    borderColor: '#00ff41',
+    borderWidth: 1,
+    shadow: GLOW,
+    paddingX: 14,
+    paddingY: 10,
+  },
+  AssistantMessage: {
+    radius: 0,
+    backgroundColor: '#000000bf',
+    fill: SCANLINES,
+    borderColor: '#00ff4166',
+    borderWidth: 1,
+    paddingX: 14,
+    paddingY: 12,
+  },
+  ToolUse: {
+    color: '#ffffff',
+    fontFamily: ['mono'],
+    backgroundColor: '#000000cc',
+    borderColor: '#00ff4144',
+    borderWidth: 1,
+    radius: 0,
+    paddingX: 8,
+  },
 }
+
+// Terminal beeps, played by the desktop app once its sound is turned on.
+const SOUND: ThemeSetArgs['sound'] = {
+  cues: {
+    send: { layers: [{ wave: 'square', notes: ['A5'], gain: 0.12 }] },
+    tool: { layers: [{ wave: 'square', notes: ['C7'], gain: 0.04 }] },
+    done: { layers: [{ wave: 'square', notes: ['E5', 'A5'], step: 0.08, gain: 0.12 }] },
+    error: { layers: [{ wave: 'square', notes: ['A3', 'F3'], step: 0.15, gain: 0.14 }] },
+  },
+}
+
+// What the working line says, in capitals with a block cursor.
+const MODE_WORD = {
+  requesting: 'TRANSMITTING',
+  thinking: 'COMPUTING',
+  'tool-input': 'LOADING',
+  'tool-use': 'EXECUTING',
+  responding: 'RECEIVING',
+} as const
 
 let level = 0
 let percent: number | undefined
@@ -162,10 +233,15 @@ export const register: Register = on => {
     let set
 
     try {
-      set = await $.theme.set({ ...LOOK, style: STYLE })
+      set = await $.theme.set({ ...LOOK, style: STYLE, sound: SOUND })
     } catch (error) {
       $.ui.log(String(error))
-      set = await $.theme.set(LOOK)
+      try {
+        set = await $.theme.set({ ...LOOK, style: STYLE })
+      } catch (error2) {
+        $.ui.log(String(error2))
+        set = await $.theme.set(LOOK)
+      }
     }
     if (!set.isDrawn) {
       $.ui.log(set.reason)
@@ -184,6 +260,20 @@ export const register: Register = on => {
 
     return result
   })
+
+  on('ui.render', { component: 'Spinner' }, ($, e, next) => {
+    const { word, message, mode } = e.props
+    const text = e.surface === 'desktop' ? word.toUpperCase() : MODE_WORD[mode]
+
+    return next({
+      ...e,
+      props: { ...e.props, word: `> ${text}`, message: message === null ? null : `> ${message.toUpperCase()}`, suffix: ' █' },
+    })
+  })
+
+  on('ui.render', { component: 'Placeholder' }, ($, e, next) =>
+    next({ ...e, props: { ...e.props, text: '> READY. TYPE A COMMAND_' } }),
+  )
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
     if (e.surface !== 'desktop' && e.surface !== 'mobile') {
