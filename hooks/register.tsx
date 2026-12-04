@@ -1,4 +1,4 @@
-import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
+import type { EngineInterface, Register, ThemeSetArgs, Timer } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
 
@@ -210,6 +210,25 @@ const MODE_WORD = {
 let level = 0
 let percent: number | undefined
 
+// The working line's block cursor blinks while a turn runs: on, off, on...
+let cursorOn = true
+let blink: Timer | undefined
+
+function startBlink($: EngineInterface) {
+  blink?.cancel()
+  cursorOn = true
+  blink = $.clock.every(530, () => {
+    cursorOn = !cursorOn
+    $.ui.invalidate('ui.render')
+  })
+}
+
+function stopBlink() {
+  blink?.cancel()
+  blink = undefined
+  cursorOn = true
+}
+
 async function refresh($: EngineInterface) {
   const { context } = await $.session.usage()
 
@@ -251,7 +270,18 @@ export const register: Register = on => {
     return next(e)
   })
 
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      startBlink($)
+    }
+
+    return next(e)
+  })
+
   on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      stopBlink()
+    }
     const result = await next(e)
 
     if (e.agentId === undefined) {
@@ -267,7 +297,7 @@ export const register: Register = on => {
 
     return next({
       ...e,
-      props: { ...e.props, word: `> ${text}`, message: message === null ? null : `> ${message.toUpperCase()}`, suffix: ' █' },
+      props: { ...e.props, word: `> ${text}`, message: message === null ? null : `> ${message.toUpperCase()}`, suffix: cursorOn ? ' █' : '  ' },
     })
   })
 
