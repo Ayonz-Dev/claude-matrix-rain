@@ -1,0 +1,5 @@
+{
+  "name": "claude-matrix-rain",
+  "owner": { "name": "Ayonz-Dev" },
+  "plugins": [{ "name": "matrix-rain", "source": "./" }]
+}
