@@ -3,7 +3,7 @@
 A Claude theme with green digital rain behind the conversation. The rain follows the context window: as it fills, more columns fall, each trail grows longer and the rain falls faster. The climb is gentle up to 70% full, then steep over the last 30%.
 
 - Dark green surfaces, white message text, monospace type.
-- Rain glyphs drawn in Courier New, fading green trails with a bright head.
+- Rain glyphs drawn in Courier New: bright green phosphor trails with a glowing, near-white head.
 - Semi-transparent, blurred panels behind the text.
 - Retro terminal screen: scanlines, a slow rolling refresh band and a dark vignette over the rain; square message boxes with green phosphor edges, glow and faint scanlines.
 - Terminal behaviour: the working line reads `> COMPUTING █`, `> EXECUTING █` and so on, with a blinking block cursor; the terminal's empty prompt reads `> READY. TYPE A COMMAND_`; square-wave beeps on send, tool calls, finish and errors (turn on with the speaker button in the desktop app's title bar).

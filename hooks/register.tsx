@@ -81,7 +81,7 @@ export const scene = (level: number): string => {
     `<style>` +
     `text{font-family:'Courier New',Courier,monospace;font-size:22px;text-anchor:middle}` +
     `.b{fill:url(#fade)}` +
-    `.h{fill:#d8ffe0}` +
+    `.h{fill:#f0fff3;filter:url(#glow)}` +
     `.f{animation-name:fall;animation-timing-function:linear;animation-iteration-count:infinite}` +
     `@keyframes fall{from{transform:translateY(var(--t))}to{transform:translateY(${H}px)}}` +
     `.r{animation:roll 9s linear infinite}` +
@@ -89,12 +89,18 @@ export const scene = (level: number): string => {
     `</style>` +
     `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0" stop-color="#00ff41" stop-opacity="0"/>` +
-    `<stop offset="0.6" stop-color="#00c832" stop-opacity="0.55"/>` +
-    `<stop offset="1" stop-color="#39ff6a" stop-opacity="0.95"/>` +
+    `<stop offset="0.4" stop-color="#1aff55" stop-opacity="0.75"/>` +
+    `<stop offset="1" stop-color="#7dff9e" stop-opacity="1"/>` +
     `</linearGradient>` +
+    // Phosphor bloom around each bright head glyph.
+    `<filter id="glow" x="-1" y="-1" width="3" height="3">` +
+    `<feGaussianBlur stdDeviation="4" result="b"/>` +
+    `<feFlood flood-color="#39ff6a"/><feComposite in2="b" operator="in" result="g"/>` +
+    `<feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+    `</filter>` +
     // CRT: scanlines, a slow rolling refresh band, and a dark vignette.
     `<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">` +
-    `<rect width="4" height="2" fill="#000000" fill-opacity="0.45"/></pattern>` +
+    `<rect width="4" height="2" fill="#000000" fill-opacity="0.3"/></pattern>` +
     `<linearGradient id="band" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0" stop-color="#9dffb4" stop-opacity="0"/>` +
     `<stop offset="0.5" stop-color="#9dffb4" stop-opacity="0.05"/>` +
@@ -102,7 +108,7 @@ export const scene = (level: number): string => {
     `</linearGradient>` +
     `<radialGradient id="vig" cx="0.5" cy="0.5" r="0.75">` +
     `<stop offset="0.55" stop-color="#000000" stop-opacity="0"/>` +
-    `<stop offset="1" stop-color="#000000" stop-opacity="0.8"/>` +
+    `<stop offset="1" stop-color="#000000" stop-opacity="0.6"/>` +
     `</radialGradient></defs>` +
     `<rect width="${W}" height="${H}" fill="#020803"/>` +
     cols.join('') +
