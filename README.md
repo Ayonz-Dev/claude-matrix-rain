@@ -30,3 +30,7 @@ In the desktop app: click + next to the prompt box, then Plugins, Add marketplac
 ## Tuning
 
 `shape()` and `intensity()` in `hooks/register.tsx` set the column count, trail length and speed for each level.
+
+## Licence
+
+MIT. See `LICENSE`.
