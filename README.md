@@ -27,8 +27,6 @@ claude plugin install matrix-rain --marketplace Ayonz-Dev/claude-matrix-rain
 
 In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with `Ayonz-Dev/claude-matrix-rain`, then Add plugin.
 
-This repository is private: installing needs read access on GitHub and a git credential for github.com on your machine (an SSH key, or `gh auth login` then `gh auth setup-git`).
-
 ## Tuning
 
 `shape()` and `intensity()` in `hooks/register.tsx` set the column count, trail length and speed for each level.
